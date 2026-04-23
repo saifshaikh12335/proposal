@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Will You Be Mine? 💜</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Dancing+Script:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --lavender:    #c8aee8;
+      --lavender-lt: #e8d8f8;
+      --lavender-dk: #9b72c8;
+      --blush:       #f5d0e8;
+      --cream:       #fdf8ff;
+      --ink:         #3d2a52;
+      --ghost-w:     #f0eaf8;
+      --ghost-shadow: #c9b4e2;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Cormorant Garamond', serif;
+      background: var(--cream);
+      overflow: hidden;
+    }
+
+    /* ─── CANVAS LAYER (particles) ──────────────────────────── */
+    #particle-canvas {
+      position: fixed; inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── SCREENS ────────────────────────────────────────────── */
+    .screen {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 10;
+      transition: opacity .6s ease, transform .6s ease;
+    }
+    .screen.hidden {
+      opacity: 0; pointer-events: none; transform: scale(.96);
+    }
+
+    /* ─── BACKGROUND GRADIENT ────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 70% 55% at 30% 20%, #dcc8f855 0%, transparent 70%),
+        radial-gradient(ellipse 60% 50% at 75% 80%, #f5d0e844 0%, transparent 70%),
+        linear-gradient(160deg, #f3ecff 0%, #fdf0fb 50%, #ede3ff 100%);
+      z-index: 0;
+    }
+
+    /* ─── SCREEN 1: PROPOSAL ─────────────────────────────────── */
+    #screen-main { gap: 0; padding: 1.5rem; text-align: center; }
+
+    .heading {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.5rem, 5vw, 2.6rem);
+      color: var(--ink);
+      letter-spacing: .02em;
+      line-height: 1.3;
+      margin-bottom: 1.6rem;
+      animation: fadeDown .8s ease both;
+    }
+    .heading em {
+      font-style: italic;
+      color: var(--lavender-dk);
+    }
+
+    /* ─── GHOST SVG SCENE ────────────────────────────────────── */
+    .ghost-scene {
+      width: min(320px, 85vw);
+      animation: floatScene 4s ease-in-out infinite;
+      filter: drop-shadow(0 12px 28px #c8aee844);
+      margin-bottom: 1.8rem;
+    }
+
+    @keyframes floatScene {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-10px); }
+    }
+
+    /* ─── BUTTONS ────────────────────────────────────────────── */
+    .btn-row {
+      display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
+      animation: fadeUp .9s .3s ease both;
+    }
+
+    .btn {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.05rem;
+      padding: .75rem 2.2rem;
+      border: none; border-radius: 50px;
+      cursor: pointer;
+      transition: transform .2s, box-shadow .2s, background .2s;
+      position: relative; overflow: hidden;
+    }
+    .btn::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: white;
+      opacity: 0;
+      transition: opacity .2s;
+    }
+    .btn:hover::after { opacity: .12; }
+    .btn:hover        { transform: translateY(-3px) scale(1.04); }
+    .btn:active       { transform: scale(.97); }
+
+    .btn-yes {
+      background: linear-gradient(135deg, var(--lavender-dk), #b05ac0);
+      color: #fff;
+      box-shadow: 0 6px 24px #9b72c855;
+    }
+    .btn-yes:hover { box-shadow: 0 10px 32px #9b72c877; }
+
+    .btn-no {
+      background: var(--ghost-w);
+      color: var(--ink);
+      border: 1.5px solid var(--ghost-shadow);
+      box-shadow: 0 4px 14px #c9b4e222;
+    }
+    .btn-no:hover { background: var(--lavender-lt); }
+
+    /* ─── TRY AGAIN MSG ─────────────────────────────────────── */
+    #try-again {
+      position: fixed; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
+      background: var(--blush);
+      color: var(--ink);
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.3rem;
+      padding: .6rem 1.8rem;
+      border-radius: 30px;
+      box-shadow: 0 4px 18px #e8a8c833;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .35s;
+    }
+    #try-again.show { opacity: 1; }
+
+    /* ─── SCREEN 2: LETTER ───────────────────────────────────── */
+    #screen-letter {
+      padding: 1.5rem;
+      overflow-y: auto;
+    }
+
+    .letter-wrap {
+      position: relative;
+      max-width: 560px; width: 100%;
+      animation: fadeUp .8s ease both;
+    }
+
+    /* wax seal decoration */
+    .seal {
+      position: absolute;
+      top: -28px; left: 50%; transform: translateX(-50%);
+      width: 56px; height: 56px;
+      background: radial-gradient(circle at 38% 38%, #d48fcf, #9b44a0);
+      border-radius: 50%;
+      border: 3px solid #fff;
+      box-shadow: 0 4px 16px #9b44a044;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem;
+      z-index: 5;
+    }
+
+    .letter-card {
+      background: #fffdf9;
+      border-radius: 18px;
+      padding: clamp(2.4rem, 6vw, 3.4rem) clamp(1.8rem, 5vw, 3rem) 2.4rem;
+      box-shadow:
+        0 2px 0 #e8d8f8,
+        0 8px 0 #dcc8f5,
+        0 16px 40px #c8aee844,
+        inset 0 0 60px #f9f3ff55;
+      position: relative;
+      border: 1px solid #e8daf5;
+    }
+
+    /* paper lines */
+    .letter-card::before {
+      content: '';
+      position: absolute; inset: 0;
+      border-radius: 18px;
+      background-image: repeating-linear-gradient(
+        transparent, transparent 31px,
+        #ede3ff44 31px, #ede3ff44 32px
+      );
+      pointer-events: none;
+    }
+
+    .letter-date {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1rem;
+      color: var(--lavender-dk);
+      text-align: right;
+      margin-bottom: 1.2rem;
+    }
+
+    .letter-salutation {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.5rem;
+      color: var(--ink);
+      margin-bottom: 1rem;
+    }
+
+    .letter-body {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.15rem;
+      line-height: 2;
+      color: #4a3460;
+      white-space: pre-wrap;
+      /* ═══════════════════════════════════════════════════════
+         ✏️  YOUR LETTER TEXT IS RIGHT BELOW THIS COMMENT.
+             Replace the placeholder between the tags with
+             your own heartfelt message. You can use line
+             breaks freely — they will be preserved.
+         ═══════════════════════════════════════════════════════ */
+    }
+
+    .letter-sign {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.35rem;
+      color: var(--lavender-dk);
+      text-align: right;
+      margin-top: 1.4rem;
+    }
+
+    .letter-hearts {
+      text-align: center;
+      font-size: 1.4rem;
+      margin-top: 1rem;
+      letter-spacing: .4rem;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%,100% { transform: scale(1); }
+      50%      { transform: scale(1.1); }
+    }
+
+    /* ─── SHARED ANIMATIONS ──────────────────────────────────── */
+    @keyframes fadeDown {
+      from { opacity:0; transform:translateY(-18px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(18px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* ─── SPARKLE RING ───────────────────────────────────────── */
+    .sparkle-ring {
+      position: absolute;
+      bottom: -14px; right: 28px;
+      font-size: 1.1rem;
+      animation: spinSlow 6s linear infinite;
+      z-index: 6;
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    /* ─── CONFETTI BURST ─────────────────────────────────────── */
+    .confetti {
+      position: fixed; inset: 0; pointer-events: none; z-index: 100;
+    }
+    .confetti-piece {
+      position: absolute;
+      width: 8px; height: 8px;
+      border-radius: 2px;
+      animation: confettiFall linear forwards;
+    }
+    @keyframes confettiFall {
+      0%   { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+    }
+
+    /* ─── MOBILE ─────────────────────────────────────────────── */
+    @media (max-width: 420px) {
+      .letter-card { padding: 2rem 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Particle canvas -->
+<canvas id="particle-canvas"></canvas>
+
+<!-- ════════════════════════════════════════════
+     SCREEN 1 — PROPOSAL
+════════════════════════════════════════════ -->
+<section id="screen-main" class="screen">
+
+  <h1 class="heading">Will you be my<br><em>girlfriend again?</em></h1>
+
+  <!-- ── GHOST COUPLE SVG ── -->
+  <svg class="ghost-scene" viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg" aria-label="Ghost couple proposal">
+
+    <!-- soft glow ellipse -->
+    <ellipse cx="160" cy="230" rx="130" ry="18" fill="#c8aee822"/>
+
+    <!-- ── MALE GHOST (left, kneeling / leaning forward) ── -->
+    <g id="ghost-male" transform="translate(54, 60)">
+      <!-- tail wiggles -->
+      <path d="M10 130 Q2 148 14 155 Q22 162 10 170" stroke="#c9b4e2" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <!-- body -->
+      <path d="M10 55 Q10 0 55 0 Q100 0 100 55 L100 130 Q85 150 70 135 Q55 120 55 135 Q55 150 40 135 Q28 120 10 135 Z"
+            fill="var(--ghost-w)" stroke="var(--ghost-shadow)" stroke-width="2"/>
+      <!-- cheek blush -->
+      <ellipse cx="25" cy="68" rx="10" ry="7" fill="#f5d0e8" opacity=".7"/>
+      <!-- eyes -->
+      <ellipse cx="38" cy="55" rx="7" ry="8" fill="var(--ink)"/>
+      <ellipse cx="72" cy="55" rx="7" ry="8" fill="var(--ink)"/>
+      <circle cx="40" cy="53" r="2.5" fill="#fff"/>
+      <circle cx="74" cy="53" r="2.5" fill="#fff"/>
+      <!-- smile -->
+      <path d="M38 76 Q55 90 72 76" stroke="var(--ink)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <!-- bow tie -->
+      <path d="M42 95 L55 102 L68 95 L55 88 Z" fill="var(--lavender-dk)" opacity=".9"/>
+    </g>
+
+    <!-- ── RING (held out by male ghost) ── -->
+    <g transform="translate(148, 155)">
+      <!-- ring box -->
+      <rect x="-14" y="-10" width="28" height="20" rx="4" fill="#9b72c8"/>
+      <rect x="-14" y="-10" width="28" height="10" rx="4" fill="#b48fe0"/>
+      <!-- ring on box -->
+      <circle cx="0" cy="-18" r="10" fill="none" stroke="#e0c860" stroke-width="3.5"/>
+      <circle cx="0" cy="-28" r="5" fill="#e8f0a0"/>
+      <path d="M-5 -28 Q0 -34 5 -28" fill="#fffde8"/>
+      <!-- sparkles -->
+      <text x="14" y="-28" font-size="11" fill="#e0c860">✦</text>
+      <text x="-28" y="-22" font-size="9"  fill="#e0c860">✦</text>
+    </g>
+
+    <!-- ── FEMALE GHOST (right) ── -->
+    <g id="ghost-female" transform="translate(174, 42)">
+      <!-- tail -->
+      <path d="M102 130 Q110 148 98 155 Q90 162 102 170" stroke="#c9b4e2" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <!-- body -->
+      <path d="M10 55 Q10 0 55 0 Q100 0 100 55 L100 130 Q85 150 70 135 Q55 120 55 135 Q55 150 40 135 Q28 120 10 135 Z"
+            fill="var(--ghost-w)" stroke="var(--ghost-shadow)" stroke-width="2"/>
+      <!-- cheek blush -->
+      <ellipse cx="85" cy="68" rx="10" ry="7" fill="#f5d0e8" opacity=".85"/>
+      <!-- eyes (surprised / touched) -->
+      <ellipse cx="38" cy="55" rx="8" ry="9" fill="var(--ink)"/>
+      <ellipse cx="72" cy="55" rx="8" ry="9" fill="var(--ink)"/>
+      <circle cx="40" cy="52" r="3"   fill="#fff"/>
+      <circle cx="74" cy="52" r="3"   fill="#fff"/>
+      <!-- little tears of joy -->
+      <ellipse cx="28" cy="70" rx="3" ry="5" fill="#aaddf8" opacity=".8"/>
+      <!-- smile bigger -->
+      <path d="M35 76 Q55 95 75 76" stroke="var(--ink)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <!-- bow / ribbon on head -->
+      <path d="M35 -12 Q55 -4 75 -12 Q55 4 35 -12 Z" fill="#e8b4d8"/>
+      <circle cx="55" cy="-6" r="5" fill="#d890c0"/>
+      <!-- small hearts above -->
+      <text x="30" y="-22" font-size="13" fill="#d890c0" opacity=".9">💜</text>
+      <text x="60" y="-32" font-size="10" fill="#d890c0" opacity=".7">💜</text>
+    </g>
+
+  </svg>
+  <!-- ── END GHOST SVG ── -->
+
+  <div class="btn-row">
+    <button class="btn btn-yes" id="btn-yes">Yes 💖</button>
+    <button class="btn btn-no"  id="btn-no">No 😢</button>
+  </div>
+
+</section>
+
+<!-- "Try again" toast -->
+<div id="try-again">Try again 🥺</div>
+
+<!-- ════════════════════════════════════════════
+     SCREEN 2 — ROMANTIC LETTER
+════════════════════════════════════════════ -->
+<section id="screen-letter" class="screen hidden">
+
+  <div class="letter-wrap">
+    <div class="seal">💌</div>
+    <span class="sparkle-ring">✨</span>
+
+    <div class="letter-card">
+      <p class="letter-date" id="letter-date"><!-- date injected by JS --></p>
+      <p class="letter-salutation">My dearest,</p>
+
+      <!--
+        ╔══════════════════════════════════════════════════════════╗
+        ║  ✏️  PASTE YOUR LETTER TEXT BELOW THIS COMMENT BLOCK.   ║
+        ║  Replace the placeholder text between the <p> tags.     ║
+        ║  Line breaks and paragraphs are supported.              ║
+        ╚══════════════════════════════════════════════════════════╝
+      -->
+      <p class="letter-body" id="letter-body">
+My Musfirah ❤️
+
+I want you to know how incredibly strong you are. You've been through a lot recently and I can see how much it affected you, but you're still so perfect, still my sweet princess. You've been patient through all of it and you've always been nice to everyone. I'm genuinely so proud of you.
+
+Just know that I'm here, right by your side. Come to me when the world feels heavy and I'll take you in my arms. I'm someone who cares about you deeply and wants to be there in whatever way you need.
+
+You mean a lot to me. And I really, really love you — for who you are. Not just when things are easy, but especially when they're not. Because that's what true love is.
+
+And it is beautiful with you ❤️
+      </p>
+      <!-- ↑ REPLACE THE TEXT ABOVE WITH YOUR LETTER ↑ -->
+
+      <p class="letter-sign">Forever yours 💜</p>
+      <p class="letter-hearts">💜 👻 💜 👻 💜</p>
+    </div>
+  </div>
+
+</section>
+
+<!-- Confetti container (injected by JS) -->
+<div class="confetti" id="confetti"></div>
+
+<script>
+  /* ─── HELPERS ──────────────────────────────────────────── */
+  const $ = id => document.getElementById(id);
+  const screenMain   = $('screen-main');
+  const screenLetter = $('screen-letter');
+  const tryAgain     = $('try-again');
+
+  function showScreen(el) {
+    [screenMain, screenLetter].forEach(s => s.classList.add('hidden'));
+    el.classList.remove('hidden');
+  }
+
+  /* ─── DATE IN LETTER ───────────────────────────────────── */
+  $('letter-date').textContent = new Date().toLocaleDateString('en-US',
+    { year:'numeric', month:'long', day:'numeric' });
+
+  /* ─── CONFETTI BURST ───────────────────────────────────── */
+  function burst() {
+    const colors = ['#c8aee8','#f5d0e8','#e8d8f8','#9b72c8','#f0e0ff','#ffe0f5'];
+    const container = $('confetti');
+    container.innerHTML = '';
+    for (let i = 0; i < 90; i++) {
+      const p = document.createElement('div');
+      p.className = 'confetti-piece';
+      p.style.cssText = `
+        left:${Math.random()*100}vw;
+        top:${-Math.random()*20}px;
+        background:${colors[Math.floor(Math.random()*colors.length)]};
+        width:${6+Math.random()*8}px;
+        height:${6+Math.random()*8}px;
+        border-radius:${Math.random()>.5?'50%':'2px'};
+        animation-duration:${1.8+Math.random()*2.2}s;
+        animation-delay:${Math.random()*.8}s;
+      `;
+      container.appendChild(p);
+    }
+    setTimeout(() => container.innerHTML = '', 4500);
+  }
+
+  /* ─── BUTTON INTERACTIONS ──────────────────────────────── */
+  $('btn-yes').addEventListener('click', () => {
+    burst();
+    showScreen(screenLetter);
+  });
+
+  $('btn-no').addEventListener('click', () => {
+    tryAgain.classList.add('show');
+    setTimeout(() => {
+      tryAgain.classList.remove('show');
+      showScreen(screenMain);
+    }, 1500);
+  });
+
+  /* ─── PARTICLE CANVAS (floating hearts & ghosts) ────────── */
+  (() => {
+    const canvas = $('particle-canvas');
+    const ctx    = canvas.getContext('2d');
+    let W, H, particles;
+
+    const EMOJIS = ['💜','👻','✨','💫','🌸','💜'];
+
+    function resize() {
+      W = canvas.width  = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+
+    function mkParticle() {
+      return {
+        x:    Math.random() * W,
+        y:    H + 20,
+        size: 10 + Math.random() * 16,
+        vx:   (Math.random() - .5) * .6,
+        vy:   -(0.35 + Math.random() * .55),
+        alpha: .12 + Math.random() * .25,
+        emoji: EMOJIS[Math.floor(Math.random() * EMOJIS.length)],
+        life:  0,
+        maxLife: 220 + Math.random() * 180,
+      };
+    }
+
+    function init() {
+      resize();
+      particles = Array.from({ length: 28 }, () => {
+        const p = mkParticle();
+        p.y = Math.random() * H; // spread at start
+        p.life = Math.random() * p.maxLife;
+        return p;
+      });
+    }
+
+    function tick() {
+      ctx.clearRect(0, 0, W, H);
+      particles.forEach((p, i) => {
+        p.x   += p.vx;
+        p.y   += p.vy;
+        p.life++;
+
+        const progress = p.life / p.maxLife;
+        const a = progress < .15
+          ? progress / .15 * p.alpha
+          : progress > .8
+            ? (1 - progress) / .2 * p.alpha
+            : p.alpha;
+
+        ctx.globalAlpha = a;
+        ctx.font        = `${p.size}px serif`;
+        ctx.fillText(p.emoji, p.x, p.y);
+        ctx.globalAlpha = 1;
+
+        if (p.life >= p.maxLife || p.y < -30) {
+          particles[i] = mkParticle();
+        }
+      });
+      requestAnimationFrame(tick);
+    }
+
+    window.addEventListener('resize', resize);
+    init();
+    tick();
+  })();
+</script>
+</body>
+</html>
